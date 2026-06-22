@@ -1,0 +1,1 @@
+export { usePoliticians } from './usePoliticians'

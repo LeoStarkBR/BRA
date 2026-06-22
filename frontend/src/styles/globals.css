@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0f1720; /* zinc-950 */
+  --card: #111827; /* zinc-900 */
+  --text: #f5f5f5; /* zinc-100 */
+}
+
+body { background: var(--bg); color: var(--text); }
+
+.container { max-width: 1200px; margin: 0 auto; }

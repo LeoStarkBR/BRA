@@ -1,0 +1,14 @@
+[tool.poetry]
+name = "bra-backend"
+version = "0.1.0"
+description = "FastAPI backend skeleton"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+fastapi = "*"
+uvicorn = {extras = ["standard"], version = "*"}
+
+[tool.poetry.dev-dependencies]
+pytest = "*"
+pytest-cov = "*"
+httpx = "*"
