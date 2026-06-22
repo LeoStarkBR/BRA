@@ -49,7 +49,7 @@ class AlertsService:
             att_total_stmt = select(func.count(Attendance.id)).where(Attendance.politician_id == pol.id)
             att_absent_stmt = select(func.count(Attendance.id)).where(
                 (Attendance.politician_id == pol.id) & 
-                (Attendance.situacao.in_(["Ausência", "Ausência Justificada", "Ausência sem justificativa"]))
+                (Attendance.status.in_(["Ausência", "Ausência Justificada", "Ausência sem justificativa", "AUSENTE"]))
             )
             total_att = (await self.session.execute(att_total_stmt)).scalar_one() or 0
             absent_att = (await self.session.execute(att_absent_stmt)).scalar_one() or 0
@@ -103,19 +103,23 @@ class AlertsService:
                         self.session.add(alert)
                         created_count += 1
 
-            # 3. New project alert (if authoring high number of bills recently)
-            bill_cnt_stmt = select(func.count(Bill.id)).where(Bill.politician_id == pol.id)
-            bill_cnt = (await self.session.execute(bill_cnt_stmt)).scalar_one() or 0
-            if bill_cnt > 0:
-                exists_stmt = select(Alert).where((Alert.politician_id == pol.id) & (Alert.tipo == "novo_projeto"))
-                exists = (await self.session.execute(exists_stmt)).scalar_one_or_none()
-                if not exists:
-                    msg = f"{pol.nome} apresentou {bill_cnt} novo(s) projeto(s) de lei durante esta legislatura."
+            # 3. Marketing / Fuel single expense anomaly
+            high_risk_stmt = select(Expense).where(
+                (Expense.politician_id == pol.id) & 
+                (Expense.valor > 15000.0) & 
+                (Expense.categoria.in_(["Combustíveis", "Divulgação Atividade"]))
+            )
+            high_risk_res = await self.session.execute(high_risk_stmt)
+            high_risk_exps = high_risk_res.scalars().all()
+            for exp in high_risk_exps:
+                msg = f"Reembolso de alto valor ({exp.categoria}): R$ {exp.valor:.2f} para '{exp.fornecedor or 'N/A'}'."
+                exists_stmt = select(Alert).where((Alert.politician_id == pol.id) & (Alert.mensagem == msg))
+                if not (await self.session.execute(exists_stmt)).scalar_one_or_none():
                     alert = Alert(
                         politician_id=pol.id,
-                        tipo="novo_projeto",
+                        tipo="gasto_extremo",
                         mensagem=msg,
-                        data=datetime.utcnow()
+                        data=exp.data_documento or datetime.utcnow()
                     )
                     self.session.add(alert)
                     created_count += 1

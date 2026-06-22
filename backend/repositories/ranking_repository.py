@@ -48,8 +48,9 @@ class RankingRepository:
     async def top_patrimony(self, limit: int = 10) -> List[Tuple[Politician, float]]:
         stmt = (
             select(Politician)
+            .where(Politician.patrimonio != None)
             .order_by(Politician.patrimonio.desc())
             .limit(limit)
         )
         result = await self.session.execute(stmt)
-        return [(row, getattr(row, "patrimonio")) for (row,) in result.scalars().all()]
+        return [(row, getattr(row, "patrimonio")) for row in result.scalars().all()]

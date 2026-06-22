@@ -1,4 +1,3 @@
-"""Graph Data Science (GDS) service for computing centralities and communities."""
 import logging
 from backend.core.neo4j import get_neo4j
 
@@ -8,65 +7,60 @@ class GDSService:
     def __init__(self, neo4j_client=None):
         self.client = neo4j_client or get_neo4j()
 
-    async def compute_pagerank(self):
-        """Compute PageRank for nodes based on SPENT_AT relationships."""
-        # Simple algorithm execution (assumes GDS plugin is available)
-        cypher = """
-        CALL gds.pageRank.write({
-            nodeProjection: ['POLITICIAN', 'COMPANY'],
-            relationshipProjection: 'SPENT_AT',
-            writeProperty: 'pagerank'
-        })
-        YIELD nodePropertiesWritten, ranIterations
-        RETURN nodePropertiesWritten, ranIterations
-        """
+    async def run_pagerank(self) -> bool:
+        """Run PageRank on the Politician network based on shared suppliers."""
+        q_drop = "CALL gds.graph.drop('pagerank_graph', false) YIELD graphName"
+        q_create = (
+            "CALL gds.graph.project("
+            "  'pagerank_graph', "
+            "  'POLITICIAN', "
+            "  { USES_SAME_SUPPLIER_AS: { orientation: 'UNDIRECTED', properties: 'valor_em_comum' } } "
+            ") YIELD graphName"
+        )
+        q_run = (
+            "CALL gds.pageRank.write('pagerank_graph', { "
+            "  maxIterations: 20, "
+            "  dampingFactor: 0.85, "
+            "  relationshipWeightProperty: 'valor_em_comum', "
+            "  writeProperty: 'pagerank_score' "
+            "}) YIELD nodePropertiesWritten, ranIterations"
+        )
         try:
-            res = await self.client.run(cypher)
-            logger.info(f"PageRank computed: {res}")
-            return res
+            await self.client.run(q_drop)
+            await self.client.run(q_create)
+            await self.client.run(q_run)
+            logger.info("PageRank execution complete.")
+            return True
         except Exception as e:
-            logger.error(f"Error computing PageRank: {e}")
-            return None
+            logger.error(f"Error running PageRank: {e}")
+            return False
 
-    async def compute_louvain(self):
-        """Compute communities using Louvain algorithm."""
-        cypher = """
-        CALL gds.louvain.write({
-            nodeProjection: ['POLITICIAN', 'COMPANY'],
-            relationshipProjection: {
-                SPENT_AT: {
-                    orientation: 'UNDIRECTED'
-                }
-            },
-            writeProperty: 'community'
-        })
-        YIELD communityCount, modularity
-        RETURN communityCount, modularity
-        """
+    async def run_louvain(self) -> bool:
+        """Run Louvain Modularity to detect political communities/factions."""
+        q_drop = "CALL gds.graph.drop('louvain_graph', false) YIELD graphName"
+        q_create = (
+            "CALL gds.graph.project("
+            "  'louvain_graph', "
+            "  'POLITICIAN', "
+            "  { USES_SAME_SUPPLIER_AS: { orientation: 'UNDIRECTED', properties: 'valor_em_comum' } } "
+            ") YIELD graphName"
+        )
+        q_run = (
+            "CALL gds.louvain.write('louvain_graph', { "
+            "  relationshipWeightProperty: 'valor_em_comum', "
+            "  writeProperty: 'community_id' "
+            "}) YIELD communityCount, modularity"
+        )
         try:
-            res = await self.client.run(cypher)
-            logger.info(f"Louvain computed: {res}")
-            return res
+            await self.client.run(q_drop)
+            await self.client.run(q_create)
+            res = await self.client.run(q_run)
+            logger.info(f"Louvain execution complete. Found communities.")
+            return True
         except Exception as e:
-            logger.error(f"Error computing Louvain: {e}")
-            return None
+            logger.error(f"Error running Louvain: {e}")
+            return False
 
-    async def compute_similarity(self):
-        """Compute node similarity (Jaccard) between politicians based on shared companies."""
-        cypher = """
-        CALL gds.nodeSimilarity.stream({
-            nodeProjection: ['POLITICIAN', 'COMPANY'],
-            relationshipProjection: 'SPENT_AT'
-        })
-        YIELD node1, node2, similarity
-        WHERE gds.util.asNode(node1):POLITICIAN AND gds.util.asNode(node2):POLITICIAN AND similarity > 0.5
-        RETURN gds.util.asNode(node1).nome AS p1, gds.util.asNode(node2).nome AS p2, similarity
-        ORDER BY similarity DESC
-        LIMIT 20
-        """
-        try:
-            res = await self.client.run(cypher)
-            return res
-        except Exception as e:
-            logger.error(f"Error computing Similarity: {e}")
-            return []
+    async def run_all(self):
+        await self.run_pagerank()
+        await self.run_louvain()

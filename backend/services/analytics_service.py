@@ -136,7 +136,7 @@ class AnalyticsService:
         except Exception:
             return {"alerta": False}
 
-    async def get_attention_indicators(self, session: AsyncSession, politician_id: int) -> Dict[str, Any]:
+    async def get_attention_indicators(self, session: AsyncSession, politician_id: int, year: int = None) -> Dict[str, Any]:
         """Gera o 'Score de Atenção' com base nas métricas permitidas."""
         concentration = await self.calculate_concentration(session, politician_id)
         growth = await self.calculate_atypical_growth(session, politician_id)

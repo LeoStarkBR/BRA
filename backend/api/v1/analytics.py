@@ -9,13 +9,13 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 analytics_service = AnalyticsService()
 
 @router.get("/indicators", response_model=Dict[str, Any])
-async def get_attention_indicators(politician_id: int, db: AsyncSession = Depends(get_session)):
+async def get_attention_indicators(politician_id: int, year: int = None, db: AsyncSession = Depends(get_session)):
     """
     Retorna o Score de Atenção e métricas específicas (Concentração, Crescimento Z-score, Geográfico)
     para um parlamentar. O sistema não utiliza termos como fraude ou corrupção, apenas anomalias estatísticas.
     """
     try:
-        return await analytics_service.get_attention_indicators(db, politician_id)
+        return await analytics_service.get_attention_indicators(db, politician_id, year=year)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

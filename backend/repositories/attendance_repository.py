@@ -16,9 +16,16 @@ class AttendanceRepository:
         total = (await self.session.execute(total_stmt)).scalar_one()
         return items, int(total)
 
-    async def list_by_politician(self, politician_id: int, offset: int = 0, limit: int = 20):
-        stmt = select(Attendance).where(Attendance.politician_id == politician_id).offset(offset).limit(limit)
+    async def list_by_politician(self, politician_id: int, offset: int = 0, limit: int = 20, year: int = None):
+        stmt = select(Attendance).where(Attendance.politician_id == politician_id)
         total_stmt = select(func.count()).select_from(Attendance).where(Attendance.politician_id == politician_id)
+        
+        if year is not None:
+            from sqlalchemy import extract
+            stmt = stmt.where(extract('year', Attendance.data) == year)
+            total_stmt = total_stmt.where(extract('year', Attendance.data) == year)
+            
+        stmt = stmt.offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = result.scalars().all()
         total = (await self.session.execute(total_stmt)).scalar_one()

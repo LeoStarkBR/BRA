@@ -8,6 +8,7 @@ from database.models.politician import Politician
 from database.models.expense import Expense
 from database.models.bill import Bill
 from backend.services.graph_service import GraphService
+from backend.services.gds_service import GDSService
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -60,7 +61,10 @@ async def main():
         logger.info("Creating MESMO_GRUPO_ECONOMICO edges...")
         await service.create_economic_group_edges()
             
-    logger.info("Neo4j Population Complete!")
+    logger.info("Neo4j Population Complete! Running GDS Algorithms...")
+    gds = GDSService()
+    await gds.run_all()
+    logger.info("All Neo4j processes finished.")
 
 if __name__ == "__main__":
     asyncio.run(main())

@@ -133,9 +133,9 @@ class GraphService:
     async def add_spent_at(self, politician_id: int, cnpj: str, amount: float) -> bool:
         q = (
             "MATCH (p:POLITICIAN {id: $pol_id}), (c:COMPANY {cnpj: $cnpj}) "
-            "MERGE (p)-[r:USA_EMPRESA]->(c) "
-            "ON CREATE SET r.amount = $amount, r.count = 1 "
-            "ON MATCH SET r.amount = r.amount + $amount, r.count = r.count + 1 "
+            "MERGE (p)-[r:SPENT_AT]->(c) "
+            "ON CREATE SET r.valor_total = $amount, r.quantidade_transacoes = 1 "
+            "ON MATCH SET r.valor_total = r.valor_total + $amount, r.quantidade_transacoes = r.quantidade_transacoes + 1 "
             "RETURN r"
         )
         try:
@@ -215,13 +215,15 @@ class GraphService:
             return False
 
     async def create_shared_supplier_edges(self) -> bool:
-        """Create USA_FORNECEDOR_EM_COMUM between politicians sharing the same company."""
+        """Create USES_SAME_SUPPLIER_AS between politicians sharing the same company."""
         q = (
-            "MATCH (p1:POLITICIAN)-[r1:USA_EMPRESA]->(c:COMPANY)<-[r2:USA_EMPRESA]-(p2:POLITICIAN) "
+            "MATCH (p1:POLITICIAN)-[r1:SPENT_AT]->(c:COMPANY)<-[r2:SPENT_AT]-(p2:POLITICIAN) "
             "WHERE p1.id < p2.id "
-            "WITH p1, p2, count(c) as weight, sum(r1.amount + r2.amount) as volume "
-            "MERGE (p1)-[r:USA_FORNECEDOR_EM_COMUM]->(p2) "
-            "SET r.weight = weight, r.volume = volume "
+            "WITH p1, p2, count(c) as empresas_compartilhadas, sum(r1.valor_total + r2.valor_total) as valor_em_comum, "
+            "sum(r1.quantidade_transacoes + r2.quantidade_transacoes) as quantidade_transacoes_em_comum "
+            "MERGE (p1)-[r:USES_SAME_SUPPLIER_AS]->(p2) "
+            "SET r.empresas_compartilhadas = empresas_compartilhadas, r.valor_em_comum = valor_em_comum, "
+            "    r.quantidade_transacoes_em_comum = quantidade_transacoes_em_comum "
             "RETURN count(r)"
         )
         try:

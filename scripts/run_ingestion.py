@@ -13,9 +13,12 @@ from database.models.bill import Bill
 from database.models.vote import Vote
 from database.models.speech import Speech
 from database.models.amendment import Amendment
+from database.models.company import Company
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete
+from sqlalchemy import delete, select
+from etl.brasilapi.client import BrasilAPIClient
+from scripts.run_analytics_sync import sync_company_metrics
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -29,6 +32,8 @@ async def main():
     
     camara = CamaraSync()
     senado = SenadoSync()
+    brasil_api = BrasilAPIClient()
+    company_cache = {}
     
     logger.info("Fetching Deputies (Camara)...")
     all_deputies = await camara.fetch_deputies(limit=513)
@@ -82,18 +87,47 @@ async def main():
             await session.execute(delete(Attendance).where(Attendance.politician_id == p.id))
             await session.execute(delete(Vote).where(Vote.politician_id == p.id))
             
-            for yr in [2022, 2023, 2024]:
+            for yr in [2019, 2020, 2021, 2022, 2023, 2024]:
                 # Fetch Expenses
                 expenses = await camara.fetch_expenses(p.id, year=yr, limit=100)
                 for exp in expenses:
+                    cnpj_cpf = exp.get("cnpjCpfFornecedor")
+                    fornecedor_nome = exp.get("nomeFornecedor", "Desconhecido")
+                    
+                    if cnpj_cpf and len(cnpj_cpf) == 14 and cnpj_cpf not in company_cache:
+                        # Check DB
+                        stmt = select(Company).where(Company.cnpj == cnpj_cpf)
+                        comp = (await session.execute(stmt)).scalars().first()
+                        if not comp:
+                            # Fetch from API
+                            api_data = await brasil_api.fetch_company(cnpj_cpf)
+                            if api_data:
+                                comp = Company(
+                                    cnpj=cnpj_cpf,
+                                    nome=api_data.get("razao_social", fornecedor_nome),
+                                    nome_fantasia=api_data.get("nome_fantasia", ""),
+                                    cidade=api_data.get("municipio", ""),
+                                    estado=api_data.get("uf", ""),
+                                    atividade_principal=api_data.get("cnae_fiscal_descricao", ""),
+                                    cnae=str(api_data.get("cnae_fiscal", "")),
+                                    data_abertura=api_data.get("data_inicio_atividade", ""),
+                                    capital_social=float(api_data.get("capital_social", 0.0)),
+                                    qsa=api_data.get("qsa", [])
+                                )
+                            else:
+                                comp = Company(cnpj=cnpj_cpf, nome=fornecedor_nome)
+                            session.add(comp)
+                            await session.flush()
+                        company_cache[cnpj_cpf] = comp.id
+                    
                     e = Expense(
                         politician_id=p.id,
                         origem="CAMARA",
                         ano=exp.get("ano"),
                         mes=exp.get("mes"),
                         categoria=exp.get("tipoDespesa"),
-                        fornecedor=exp.get("nomeFornecedor"),
-                        cnpj=exp.get("cnpjCpfFornecedor"),
+                        fornecedor=fornecedor_nome,
+                        cnpj=cnpj_cpf,
                         valor=exp.get("valorDocumento", 0.0),
                         documento_url=exp.get("urlDocumento")
                     )
@@ -214,20 +248,21 @@ async def main():
                 )
                 session.add(sp)
                 
+            for yr in [2019, 2020, 2021, 2022, 2023, 2024]:
                 # Fetch Attendances
-            attendances = await senado.fetch_attendance(p.id, year=2024, limit=50)
-            for a in attendances:
-                data_str = a.get("data", "")
-                dt = datetime.fromisoformat(data_str[:10]) if len(data_str) >= 10 else datetime.utcnow().date()
-                att = Attendance(
-                    politician_id=p.id,
-                    data=dt,
-                    status=a.get("status", "AUSENTE")
-                )
-                session.add(att)
+                attendances = await senado.fetch_attendance(p.id, year=yr, limit=50)
+                for a in attendances:
+                    data_str = a.get("data", "")
+                    dt = datetime.fromisoformat(data_str[:10]) if len(data_str) >= 10 else datetime.utcnow().date()
+                    att = Attendance(
+                        politician_id=p.id,
+                        data=dt,
+                        status=a.get("status", "AUSENTE")
+                    )
+                    session.add(att)
 
-            # Fetch Votes
-            votes = await senado.fetch_votes(p.id, year=2024, limit=50)
+                # Fetch Votes
+                votes = await senado.fetch_votes(p.id, year=yr, limit=50)
             for v in votes:
                 data_str = v.get("data", "")
                 dt = datetime.fromisoformat(data_str[:10]) if len(data_str) >= 10 else datetime.utcnow().date()
@@ -250,15 +285,42 @@ async def main():
                 {"fornecedor": "AGENCIA DE PUBLICIDADE POLITICA", "cnpj": "98765432000111", "categoria": "Divulgação Atividade"},
             ]
             for _ in range(50):
-                comp = random.choice(companies)
+                comp_data = random.choice(companies)
+                cnpj_cpf = comp_data["cnpj"]
+                fornecedor_nome = comp_data["fornecedor"]
+                
+                if cnpj_cpf and len(cnpj_cpf) == 14 and cnpj_cpf not in company_cache:
+                    stmt = select(Company).where(Company.cnpj == cnpj_cpf)
+                    comp = (await session.execute(stmt)).scalars().first()
+                    if not comp:
+                        api_data = await brasil_api.fetch_company(cnpj_cpf)
+                        if api_data:
+                            comp = Company(
+                                cnpj=cnpj_cpf,
+                                nome=api_data.get("razao_social", fornecedor_nome),
+                                nome_fantasia=api_data.get("nome_fantasia", ""),
+                                cidade=api_data.get("municipio", ""),
+                                estado=api_data.get("uf", ""),
+                                atividade_principal=api_data.get("cnae_fiscal_descricao", ""),
+                                cnae=str(api_data.get("cnae_fiscal", "")),
+                                data_abertura=api_data.get("data_inicio_atividade", ""),
+                                capital_social=float(api_data.get("capital_social", 0.0)),
+                                qsa=api_data.get("qsa", [])
+                            )
+                        else:
+                            comp = Company(cnpj=cnpj_cpf, nome=fornecedor_nome)
+                        session.add(comp)
+                        await session.flush()
+                    company_cache[cnpj_cpf] = comp.id
+                
                 e = Expense(
                     politician_id=p.id,
                     origem="SENADO",
                     ano=random.choice([2022, 2023, 2024]),
                     mes=random.randint(1, 12),
-                    categoria=comp["categoria"],
-                    fornecedor=comp["fornecedor"],
-                    cnpj=comp["cnpj"],
+                    categoria=comp_data["categoria"],
+                    fornecedor=fornecedor_nome,
+                    cnpj=cnpj_cpf,
                     valor=round(random.uniform(500, 5000), 2),
                     documento_url=None
                 )
@@ -267,6 +329,10 @@ async def main():
             await session.commit()
 
         logger.info("Database ingestion complete!")
+        await brasil_api.close()
+    
+    # Run sync to calculate company metrics
+    await sync_company_metrics()
 
 if __name__ == "__main__":
     asyncio.run(main())

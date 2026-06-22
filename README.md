@@ -1,109 +1,70 @@
-# LegisData Brasil
+# LegisData Brasil: Monitoramento Inteligente e Análise de Redes no Poder Legislativo
 
-Plataforma de inteligência de dados, accountability descentralizada e analytics governamental focada no monitoramento estrito das verbas, gastos e da rede de influência legislativa brasileira. 
+**LegisData Brasil** é uma plataforma de código aberto projetada para o monitoramento contínuo, transparente e preditivo da atuação parlamentar no Congresso Nacional Brasileiro (Câmara dos Deputados e Senado Federal). Utilizando tecnologias de grafos e métricas estatísticas avançadas, a ferramenta transforma dados públicos abertos em insights acessíveis à sociedade, jornalistas, pesquisadores e órgãos de controle social.
 
-## Objetivo Social
-A construção e a manutenção de sistemas democráticos dependem diretamente da transparência e do controle social. O **LegisData Brasil** não possui o papel de juiz, procurador ou auditor fiscal. O instrumento visa empoderar pesquisadores, cientistas de dados, jornalistas investigativos e cidadãos comuns com métricas estritamente matemáticas sobre os dados brutais do congresso, reduzindo a assimetria informacional através de tecnologia de ponta.
-
----
-
-## 1. Princípio Fundamental e Ética Analítica
-
-Todo o pipeline de análise foi desenhado para ser determinístico, objetivo e estritamente matemático. A plataforma **jamais** infere fraudes, corrupção, empresas fantasmas ou esquemas ilegais. A presença de um parlamentar ou fornecedor em índices de "Elevada Atenção" ou no topo de centralidade da rede indica estritamente uma **anomalia estatística** perante as distribuições históricas ou topológicas de referência. O julgamento, a apuração de dolo e a correlação de contexto pertencem unicamente à sociedade civil e aos órgãos de controle.
+O propósito central da ferramenta é fortalecer a cidadania e o acompanhamento democrático. Por meio da análise relacional de dados já públicos (despesas, fornecedores, frequência legislativa e produção de matérias), o LegisData propõe-se a mapear o ecossistema político sem emitir juízos de valor, garantindo total integridade, isenção e objetividade, pautando-se exclusivamente pelos portais de transparência oficiais do Estado.
 
 ---
 
-## 2. Metodologia Científica: Indicadores de Atenção
+## 1. Fundamentação Científica: Indicadores de Atenção e Análise em Grafos
 
-Os indicadores buscam identificar desvios em relação à normalidade nos dados agregados extraídos.
+No núcleo da inteligência de dados da plataforma, empregam-se algoritmos da Ciência de Redes e de Análise de Dados Exploratória para construir métricas de monitoramento (*Indicadores de Atenção*). Tais indicadores não configuram presunção de irregularidades, mas servem como vetores estatísticos de anomalia ou concentração, facilitando a identificação de padrões de comportamento.
 
-### 2.1. Crescimento Atípico de Despesas (Z-Score)
-Para avaliar aumentos abruptos em gastos (como uso atípico de cotas parlamentares perante a própria média), utilizamos a padronização via **Z-Score** na série temporal. 
+### 1.1 Índices Implementados
+*   **Índice de Concentração (Gini/Herfindahl-Hirschman Adaptado):** Analisa a diversidade de fornecedores (empresas e CNPJs) contratados por um parlamentar. Altos índices de concentração (ex. gastos focados em um ou dois CNPJs de forma atípica) acionam um indicador estatístico.
+*   **Taxa de Assiduidade e Engajamento:** Mapeamento da proporção entre sessões realizadas e o comparecimento documentado.
+*   **Detecção de Anomalias em Despesas (Z-Score):** O sistema isola categorias (como *Divulgação da Atividade Parlamentar* ou *Combustíveis*) e avalia transações individuais. Quando uma despesa apresenta um Desvio Padrão significativamente distante da média daquele parlamentar ou da casa legislativa, um *Alerta* é gerado automaticamente.
 
-1. Definimos a População de Controle como o histórico de gastos: $H = \{x_1, x_2, ..., x_n\}$.
-2. Calculamos a Média Histórica $\mu$ e o Desvio Padrão $\sigma$:
-   
-   $$ \mu = \frac{1}{n}\sum_{i=1}^{n}x_i $$
-   
-   $$ \sigma = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(x_i - \mu)^2} $$
-
-3. O Score Padronizado $Z$ do gasto do ano/mês corrente $\bar{X}_{atual}$ é:
-
-   $$ Z = \frac{\bar{X}_{atual} - \mu}{\sigma} $$
-
-**Interpretação:** Se $Z > 2.0$, o gasto atual encontra-se além de dois desvios padrões da média, ocorrendo na cauda superior da distribuição (probabilidade estatística $\approx 2.2\%$). Isso aciona a flag "Atenção".
-
-### 2.2. Concentração de Fornecedores e Monopólio
-Esta métrica avalia o nível de concentração financeira em torno de uma única entidade. Seja $V_T$ o volume financeiro total gasto pelo gabinete $P$. Seja $V_{c}$ o total liquidado ao fornecedor dominante $C$. A concentração absoluta $K$ é dada por:
-
-$$ K = \left(\frac{V_c}{V_T}\right) \times 100 $$
-
-Classificações matemáticas estritas aplicadas na interface:
-- **$K > 50\%$**: Concentração Significativa.
-- **$K > 70\%$**: Concentração Elevada.
+### 1.2 Ciência de Redes e Grafos (Neo4j)
+A plataforma modela relacionamentos entre Parlamentares, Empresas, Partidos e Estados utilizando **Teoria dos Grafos**. 
+*   **PageRank (Centralidade):** Identifica quais políticos ou empresas ocupam as posições mais influentes ou centrais na rede de despesas (ex.: fornecedores que atendem a múltiplos parlamentares de partidos distintos).
+*   **Louvain Modularity (Detecção de Comunidades):** Mapeia a formação de grupos ou facções (clusters) com base na contratação compartilhada de fornecedores, revelando conexões indiretas entre agentes políticos além das fronteiras partidárias tradicionais.
 
 ---
 
-## 3. Topologia e Ciência de Redes (Grafos Bipartidos)
+## 2. Arquitetura Técnica e Modelagem de Dados
 
-As despesas formam grafos bipartidos modelados no **Neo4j Graph Data Science (GDS)**: $G = (V_p \cup V_c, E)$, onde $V_p$ são Parlamentares, $V_c$ são Fornecedores, e $E$ representa o volume financeiro $W$.
+O projeto foi construído seguindo um padrão arquitetural robusto e escalável, utilizando separação clara entre as camadas de extração (ETL), persistência relacional, serviços de grafos e interface do usuário.
 
-### Centralidade (PageRank Ponderado)
-Para medir a influência sistêmica na rede de verbas, executamos o **PageRank** sobre os vértices. O peso $w_{ij}$ das arestas financeiras guia a transitividade do volume do Tesouro. 
+### 2.1 Stack Tecnológico
+*   **Backend:** Python 3.9+, FastAPI, SQLAlchemy (Async), Uvicorn.
+*   **Bancos de Dados:** PostgreSQL / SQLite (Persistência Transacional e Séries Temporais), Neo4j (Análise de Grafos), Redis (Cache de alta performance).
+*   **Frontend:** React (Next.js 14, App Router), TailwindCSS, TanStack Query, Cytoscape.js (Visualização de Redes).
+*   **Integrações:** API da Câmara dos Deputados, API do Senado Federal, BrasilAPI (Validação de CNPJs e QSA).
 
-$$ PR(u) = (1 - d) + d \sum_{v \in B_u} \frac{PR(v) \cdot w_{vu}}{\sum_{w \in L_v} w_{vw}} $$
+### 2.2 Modelagem Relacional e Sincronização Analítica
+O ecossistema é alimentado de forma contínua e as entidades não operam em silos. A arquitetura de dados processa as seguintes entidades principais:
+*   **Politician (Parlamentar):** Dados demográficos, mandato, partido, estado e patrimônio declarado.
+*   **Expense (Despesas - CEAP):** Registro atômico de gastos, vinculando um Parlamentar a um fornecedor/CNPJ.
+*   **Company (Empresa/Fornecedor):** Quando uma despesa é ingerida, o sistema intercepta o CNPJ, consulta a BrasilAPI, e constrói o perfil corporativo completo (Razão Social, CNAE, Capital Social, QSA, etc.).
+*   **Attendance / Speech / Bill:** Assiduidade, discursos e produção legislativa.
+*   **Vote:** Registro do comportamento de votação em Plenário.
 
-*Resultado:* Fornecedores com alto PageRank podem não ser os que recebem a maior nota fiscal isolada, mas sim os que captam capilaridade atuando sistemicamente para múltiplos gabinetes influentes em paralelo.
+**Motor de Sincronização:** Após a ingestão, o módulo `run_analytics_sync.py` processa métricas agregadas (ex.: *total_recebido* por cada empresa, quantidade de deputados atendidos) atualizando o banco relacional e viabilizando respostas rápidas para o frontend.
 
-### Detecção de Comunidades Ocultas (Louvain Modularity)
-Para revelar clusters financeiros, aplicamos o algoritmo **Louvain** que maximiza a Modularidade ($Q$) das partições da rede, expondo grupos de parlamentares e empresas que transacionam primordialmente entre si de forma isolada, superando a densidade aleatória de arestas.
-
----
-
-## 4. Arquitetura e Engenharia de Dados
-
-O ecossistema do **LegisData Brasil** foi desenhado com o padrão de microsserviços e persistência poliglota, separando a carga analítica estruturada (SQL) da descoberta de padrões e algoritmos de rede (NoSQL Graph).
-
-### 4.1. Modelagem Relacional (PostgreSQL)
-Atua como o *Single Source of Truth* (SSOT) para séries temporais e dados estruturados determinísticos. O uso de bancos relacionais garante a consistência ACID durante o processamento (ETL) massivo de notas fiscais.
-- **Politicians**: Entidade central (Senadores e Deputados) contendo dados demográficos, metadados e informações biográficas.
-- **Expenses**: Tabela de altíssima volumetria contendo cada reembolso registrado. Relaciona-se via `politician_id`. Útil para cálculos rápidos de agregações temporais (GROUP BY ano, mês) e Z-Score.
-- **Attendance & Votes**: Controle de assiduidade e votações nominais para mapeamento de comportamento legislativo.
-
-### 4.2. Modelagem de Grafos (Neo4j)
-Bancos de dados relacionais são ineficientes em travessias multi-salto (JOINs recursivos) para encontrar relações profundas (e.g., "Quais deputados do partido X compartilham a mesma empresa Y com Senadores do partido Z?"). Para isso, o sistema espelha entidades-chave no Neo4j.
-- **Nós (Nodes)**: `POLITICIAN`, `COMPANY`, `PARTY`, `STATE`, `BILL`.
-- **Arestas (Edges)**:
-  - `(p:POLITICIAN)-[:USA_EMPRESA {amount: float}]->(c:COMPANY)`
-  - `(c1:COMPANY)-[:MESMO_GRUPO_ECONOMICO]->(c2:COMPANY)` (quando dividem os mesmos sócios/raízes de CNPJ)
-  - `(p1:POLITICIAN)-[:USA_FORNECEDOR_EM_COMUM {weight: int}]-(p2:POLITICIAN)`
-
-### 4.3. Pipeline ETL Assíncrono (Python / FastAPI)
-A ingestão de dados cruza múltiplos portais governamentais (Câmara, Senado, Transparência) consumindo APIs REST oficiais. O processo de ingestão (`run_ingestion.py`) usa `asyncio` e `httpx` para não bloquear conexões, realizando requests paralelos com controle de *Semaphore* para evitar bans das APIs do governo. Após o *upsert* atômico no PostgreSQL usando SQLAlchemy (ORM), o pipeline ativa scripts de mapeamento (`populate_neo4j.py`) que gravam no Neo4j com linguagem Cypher para posterior consulta na camada GDS (Graph Data Science).
-
-### 4.4. Frontend (Next.js & Cytoscape.js)
-O lado do cliente foi montado em Next.js (React) visando Server-Side Rendering (SSR) e otimização de SEO para perfis públicos. A malha de relacionamento e visualização das comunidades é orquestrada pela biblioteca **Cytoscape.js**, comumente utilizada em biologia computacional, capaz de renderizar e aplicar algoritmos de atração gravitacional visual (Force-Directed / Concentric) em milhares de nós processados no navegador cliente via WebGL/Canvas.
+### 2.3 Modelagem em Grafos (Neo4j)
+Paralelamente, o script `populate_neo4j.py` transpõe os dados estruturados para grafos, criando arestas essenciais como:
+*   `(:POLITICIAN)-[:SPENT_AT {valor_total, quantidade_transacoes}]->(:COMPANY)`
+*   `(:POLITICIAN)-[:USES_SAME_SUPPLIER_AS {empresas_compartilhadas, valor_em_comum}]->(:POLITICIAN)`
 
 ---
 
-## 5. Estrutura do Projeto e Execução
+## 3. Guia de Expansão, Limitações e Riscos da API Pública
 
-O monorepo possui a seguinte topologia de diretórios:
-- `/frontend/`: Aplicação Next.js, componentes visuais React e views de comparação e grafos.
-- `/backend/`: Servidor FastAPI, ORM Models, Schemas e Endpoints REST.
-- `/etl/`: Módulos extratores segmentados por domínio do Governo (Camara, Senado, etc).
-- `/scripts/`: Rotinas de inicialização e popularização manual dos bancos de dados.
+### 3.1 Limites Operacionais das APIs Governamentais
+Os dados consumidos originam-se da API de Dados Abertos da Câmara e do Senado. Contudo, há limitações técnicas e estruturais que devem ser compreendidas:
+*   **Latência e Rate Limits (Limites de Taxa):** As APIs públicas podem sofrer instabilidade ou bloqueios temporários caso recebam um alto volume de requisições simultâneas. O sistema possui *delays* implementados no cliente HTTP (`httpx`), mas ingestões massivas (ex.: importar o histórico de 10 anos de todos os 513 deputados de uma só vez) podem resultar em falhas de timeout.
+*   **Inconsistência Semântica:** A tipologia das despesas pode mudar entre legislaturas.
+*   **Atraso na Prestação de Contas:** Uma despesa pública pode demorar até 90 dias para ser homologada e disponibilizada pela API da Câmara. Logo, os dados são retratos do que já foi oficialmente processado.
 
-### Executar Localmente
+### 3.2 Como Adicionar Mais Pessoas / Expandir o Escopo
+Para ampliar o monitoramento (ex.: prefeitos, governadores, ou incluir ex-parlamentares), os seguintes passos são necessários:
+1.  **Novos Módulos ETL:** Criar um cliente específico no diretório `etl/` (ex.: `tse_api_client.py` ou `assembleia_sp_client.py`).
+2.  **Mapeamento de Modelos:** Adicionar novos `tipos_parlamentar` no modelo `Politician` (ex.: `STATE_DEPUTY`).
+3.  **Configuração da Ingestão:** No arquivo `scripts/run_ingestion.py`, implementar a rotina de paginação, iterando sobre a nova API pública e alimentando a classe `Expense`. O motor de empresas e a construção do grafo herdarão a inteligência automaticamente desde que as novas entidades possuam `CNPJ`.
 
-```bash
-# Ambiente virtual
-python3 -m venv .venv
-source .venv/bin/activate
+---
 
-# Dependências
-pip install -r requirements.txt
-
-# Start do Uvicorn Server
-python3 -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-```
+## Aviso Legal (Disclaimer)
+Este software atua estritamente como um agregador e organizador visual de dados já disponíveis ao domínio público.
+Nenhuma métrica, ranking ou indicador gerado pela ferramenta representa ou deve ser interpretado como acusação, inquérito, auditoria legal ou presunção de culpa de qualquer natureza. As análises (ex.: anomalias de gastos) refletem apenas distanciamentos estatísticos normais inerentes a dados em massa (Big Data). Dissonâncias em valores devem sempre ser confrontadas com os recibos oficiais disponíveis nos respectivos Portais da Transparência antes de qualquer conclusão cívica ou jornalística. O rigor analítico proposto visa exclusivamente o aprimoramento contínuo das instituições democráticas do Estado de Direito.

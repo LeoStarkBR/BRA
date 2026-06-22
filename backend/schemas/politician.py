@@ -10,6 +10,8 @@ class PoliticianRead(BaseModel):
     partido: Optional[str]
     estado: Optional[str]
     ativo: bool
+    patrimonio: Optional[float] = None
+    foto_url: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

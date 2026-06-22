@@ -16,9 +16,15 @@ class BillRepository:
         total = (await self.session.execute(total_stmt)).scalar_one()
         return items, int(total)
 
-    async def list_by_politician(self, politician_id: int, offset: int = 0, limit: int = 20):
-        stmt = select(Bill).where(Bill.politician_id == politician_id).offset(offset).limit(limit)
+    async def list_by_politician(self, politician_id: int, offset: int = 0, limit: int = 20, year: int = None):
+        stmt = select(Bill).where(Bill.politician_id == politician_id)
         total_stmt = select(func.count()).select_from(Bill).where(Bill.politician_id == politician_id)
+        
+        if year is not None:
+            stmt = stmt.where(Bill.ano == year)
+            total_stmt = total_stmt.where(Bill.ano == year)
+            
+        stmt = stmt.offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = result.scalars().all()
         total = (await self.session.execute(total_stmt)).scalar_one()

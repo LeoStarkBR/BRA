@@ -3,10 +3,12 @@ import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '../lib/api'
 import MetricCard from '../components/ui/MetricCard'
+import BrazilMap from '../components/ui/BrazilMap'
 import Link from 'next/link'
-import { Users, DollarSign, FileText, Calendar, ShieldAlert, GitFork, Trophy, ArrowRight } from 'lucide-react'
+import { Users, DollarSign, FileText, Calendar, ShieldAlert, GitFork, Trophy, ArrowRight, MapPin } from 'lucide-react'
 
 export default function Home() {
+// ... existing queries ...
   const { data: summary, isLoading: loadingSummary } = useQuery({
     queryKey: ['summary'],
     queryFn: async () => {
@@ -91,6 +93,33 @@ export default function Home() {
           description="Sessões ordinárias e solenes"
           icon={<Calendar className="text-amber-400" size={20} />}
         />
+      </section>
+
+      {/* Map Section */}
+      <section className="border border-zinc-800 bg-zinc-900 rounded-2xl p-6">
+        <div className="flex items-center gap-2 border-b border-zinc-800 pb-4 mb-4">
+          <MapPin className="text-emerald-500" size={20} />
+          <h2 className="text-xl font-bold text-zinc-100">Distribuição Geográfica de Gastos</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2">
+            <BrazilMap />
+          </div>
+          <div className="flex flex-col justify-center space-y-4">
+            <div className="bg-zinc-800/50 p-4 rounded-lg">
+              <h3 className="text-sm font-semibold text-zinc-400 mb-1">Concentração</h3>
+              <p className="text-2xl font-bold text-zinc-100">Custo por Estado</p>
+              <p className="text-sm text-zinc-500 mt-2">
+                O mapa ao lado ilustra o volume total de despesas reembolsadas pelos deputados e senadores de cada unidade federativa. Cores mais escuras indicam maior volume de gastos.
+              </p>
+            </div>
+            <div className="bg-blue-900/20 border border-blue-800/50 p-4 rounded-lg">
+              <p className="text-sm text-blue-300">
+                Passe o mouse sobre os estados para visualizar o montante exato utilizado em cada UF.
+              </p>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Main Grid: Alerts & Quick Features */}

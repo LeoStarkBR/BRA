@@ -1,0 +1,7 @@
+- `[x]` Implementar motor de sincronização e criação da entidade Company (Empresas) integrando com BrasilAPI.
+- `[x]` Criar script de atualização agregada das companhias: `run_analytics_sync.py` (contagem de transações, parlamentares, total recebido, categorias, anos ativos).
+- `[x]` Adicionar rotas na API para consumir essas companhias (`/api/v1/companies` com suporte para busca, paginação e ordenação) compatível com a Aba Empresas do Frontend.
+- `[x]` Refatorar a criação do Neo4j para suportar modelagem `SPENT_AT` (incluindo propriedades como amount e count) e construir o relacionamento pedido `USES_SAME_SUPPLIER_AS`.
+- `[x]` Configurar o GDS (Graph Data Science) para rodar PageRank e Louvain em cima da rede de despesas (`gds_service.py`).
+- `[x]` Arrumar tela e rotas de "Rankings", ajustando ordenação que não lidava bem com valores Nulos no banco (Postgres `NULLS FIRST` resolvido via `where != None`).
+- `[x]` Criar arquivo README detalhado, documentando os algoritmos de forma científica e pontuando os limites das APIs.

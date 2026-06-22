@@ -9,6 +9,8 @@ import { Calendar, DollarSign, FileText, CheckCircle, Clock, Award, Landmark, Ma
 export default function PoliticianDetailPage() {
   const { id } = useParams()
   const [activeTab, setActiveTab] = useState<'overview' | 'expenses' | 'attendance' | 'bills' | 'votes' | 'timeline' | 'attention'>('overview')
+  const [selectedYear, setSelectedYear] = useState<string>('all')
+  const yearQueryParam = selectedYear === 'all' ? '' : `&year=${selectedYear}`
 
   // Queries
   const { data: politician, isLoading: loadPol } = useQuery({
@@ -20,54 +22,54 @@ export default function PoliticianDetailPage() {
   })
 
   const { data: expensesData } = useQuery({
-    queryKey: ['expenses', id],
+    queryKey: ['expenses', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/politicians/${id}/expenses?size=100`)
+      const res = await api.get(`/politicians/${id}/expenses?size=100${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'overview' || activeTab === 'expenses'
   })
 
   const { data: attendanceData } = useQuery({
-    queryKey: ['attendance', id],
+    queryKey: ['attendance', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/politicians/${id}/attendance?size=100`)
+      const res = await api.get(`/politicians/${id}/attendance?size=100${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'overview' || activeTab === 'attendance'
   })
 
   const { data: billsData } = useQuery({
-    queryKey: ['bills', id],
+    queryKey: ['bills', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/politicians/${id}/bills?size=100`)
+      const res = await api.get(`/politicians/${id}/bills?size=100${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'bills'
   })
 
   const { data: votesData } = useQuery({
-    queryKey: ['votes', id],
+    queryKey: ['votes', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/politicians/${id}/votes?size=100`)
+      const res = await api.get(`/politicians/${id}/votes?size=100${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'votes'
   })
 
   const { data: timelineData } = useQuery({
-    queryKey: ['timeline', id],
+    queryKey: ['timeline', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/politicians/${id}/timeline?size=100`)
+      const res = await api.get(`/politicians/${id}/timeline?size=100${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'timeline'
   })
 
   const { data: attentionData, isLoading: loadAttention } = useQuery({
-    queryKey: ['attention', id],
+    queryKey: ['attention', id, selectedYear],
     queryFn: async () => {
-      const res = await api.get(`/analytics/indicators?politician_id=${id}`)
+      const res = await api.get(`/analytics/indicators?politician_id=${id}${yearQueryParam}`)
       return res.data
     },
     enabled: activeTab === 'attention' || activeTab === 'overview'
@@ -135,6 +137,22 @@ export default function PoliticianDetailPage() {
                 {politician.data_nascimento ? new Date(politician.data_nascimento).toLocaleDateString('pt-BR') : '-'}
               </p>
             </div>
+          </div>
+          <div className="absolute top-4 right-4 z-10">
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="bg-zinc-950 border border-zinc-700 text-zinc-300 text-sm rounded-lg block w-full p-2.5 focus:border-blue-500 focus:ring-blue-500 hover:border-zinc-500 transition-colors cursor-pointer"
+            >
+              <option value="all">Todos os Anos</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+              <option value="2023">2023</option>
+              <option value="2022">2022</option>
+              <option value="2021">2021</option>
+              <option value="2020">2020</option>
+              <option value="2019">2019</option>
+            </select>
           </div>
         </div>
       </section>

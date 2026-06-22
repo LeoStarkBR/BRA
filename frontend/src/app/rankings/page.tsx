@@ -100,7 +100,7 @@ export default function RankingsPage() {
           "Maiores Gastos (Cota)",
           maioresGastos,
           <DollarSign className="text-emerald-400" size={16} />,
-          "valor",
+          "value",
           (v) => formatBRL(v)
         )}
         
@@ -108,7 +108,7 @@ export default function RankingsPage() {
           "Assiduidade (Presença)",
           maisPresentes,
           <Calendar className="text-amber-400" size={16} />,
-          "presenca",
+          "value",
           (v) => `${v} sessões`
         )}
 
@@ -116,7 +116,7 @@ export default function RankingsPage() {
           "Produção de Projetos",
           maisProjetos,
           <FileText className="text-violet-400" size={16} />,
-          "projetos",
+          "value",
           (v) => `${v} leis`
         )}
 
@@ -124,7 +124,7 @@ export default function RankingsPage() {
           "Maior Patrimônio Declarado",
           maiorPatrimonio,
           <CheckCircle className="text-blue-400" size={16} />,
-          "patrimonio",
+          "value",
           (v) => formatBRL(v)
         )}
       </div>

@@ -43,6 +43,29 @@ async def get_summary(session: AsyncSession = Depends(get_session)):
         "total_attendance": attendance_count,
     }
 
+@router.get("/summary/states")
+async def get_summary_states(session: AsyncSession = Depends(get_session)):
+    """Retrieve total expenses grouped by politician state."""
+    from sqlalchemy import select, func
+    from database.models.politician import Politician
+    from database.models.expense import Expense
+
+    stmt = (
+        select(Politician.estado, func.sum(Expense.valor))
+        .join(Expense, Expense.politician_id == Politician.id)
+        .where(Politician.estado != None)
+        .group_by(Politician.estado)
+    )
+    result = await session.execute(stmt)
+    
+    state_expenses = {}
+    for row in result.all():
+        estado = row[0]
+        valor = float(row[1]) if row[1] else 0.0
+        state_expenses[estado] = valor
+        
+    return state_expenses
+
 
 @router.get("/politicians", response_model=PoliticianList)
 async def list_politicians(
@@ -104,30 +127,30 @@ async def list_politician_expenses(politician_id: int, page: int = Query(1, ge=1
 
 
 @router.get("/politicians/{politician_id}/attendance", response_model=AttendanceList)
-async def list_politician_attendance(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), session: AsyncSession = Depends(get_session)):
+async def list_politician_attendance(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), year: Optional[int] = Query(None), session: AsyncSession = Depends(get_session)):
     """List attendance for a politician."""
     offset = (page - 1) * size
     repo = AttendanceRepository(session)
     service = AttendanceService(repo)
-    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size)
+    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size, year=year)
     return AttendanceList(items=[AttendanceRead.model_validate(i) for i in items], total=total, page=page, size=size)
 
 
 @router.get("/politicians/{politician_id}/votes", response_model=VoteList)
-async def list_politician_votes(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), session: AsyncSession = Depends(get_session)):
+async def list_politician_votes(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), year: Optional[int] = Query(None), session: AsyncSession = Depends(get_session)):
     """List votes for a politician."""
     offset = (page - 1) * size
     repo = VoteRepository(session)
     service = VoteService(repo)
-    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size)
+    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size, year=year)
     return VoteList(items=[VoteRead.model_validate(i) for i in items], total=total, page=page, size=size)
 
 
 @router.get("/politicians/{politician_id}/bills", response_model=BillList)
-async def list_politician_bills(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), session: AsyncSession = Depends(get_session)):
+async def list_politician_bills(politician_id: int, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=200), year: Optional[int] = Query(None), session: AsyncSession = Depends(get_session)):
     """List bills authored by a politician."""
     offset = (page - 1) * size
     repo = BillRepository(session)
     service = BillService(repo)
-    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size)
+    items, total = await service.list_by_politician(politician_id=politician_id, offset=offset, limit=size, year=year)
     return BillList(items=[BillRead.model_validate(i) for i in items], total=total, page=page, size=size)
