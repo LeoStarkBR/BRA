@@ -3,7 +3,7 @@ import shutil
 import glob
 
 # Paths
-ROOT = "/Users/leonardogabriellopesgimenes/Desktop/BRA"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACKEND = os.path.join(ROOT, "backend")
 DATABASE = os.path.join(ROOT, "database")
 ETL = os.path.join(ROOT, "etl")
